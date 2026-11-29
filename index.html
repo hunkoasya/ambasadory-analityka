@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Амбасадори Dnipro-M: аналітика</title>
+<style>
+:root{--bg:#f6f7f9;--sf:#fff;--tx:#1c2430;--mu:#667085;--ln:#d9dde3;--hd:#385492;--hdt:#fff;--ok:#12805c;--bad:#b42318;--ac:#e8a500;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181f;--sf:#1d232c;--tx:#e8ebf0;--mu:#9aa4b2;--ln:#323b47;--hd:#46629f;--ok:#4cc79a;--bad:#ff8a7e}}
+:root[data-theme="dark"]{--bg:#14181f;--sf:#1d232c;--tx:#e8ebf0;--mu:#9aa4b2;--ln:#323b47;--hd:#46629f;--ok:#4cc79a;--bad:#ff8a7e}
+*{box-sizing:border-box}html{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "IBM Plex Sans","Segoe UI",Arial,sans-serif;height:100%;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 16px;background:var(--sf);border-bottom:1px solid var(--ln)}
+h1{font-size:18px;margin:0;font-weight:600;flex:1 1 auto}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{background:var(--hd);color:#fff;border:0;border-radius:6px;padding:7px 12px;cursor:pointer}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+select,input[type=number],textarea,input[type=text]{background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:6px 8px}
+main{flex:1;overflow:auto;padding:16px;min-height:0}
+.cards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:10px 14px;min-width:140px}
+.card b{display:block;font-size:22px}.card span{color:var(--mu);font-size:13px}
+.wrap{overflow-x:auto;background:var(--sf);border:1px solid var(--ln);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th{background:var(--hd);color:var(--hdt);text-align:left;padding:7px 10px;font-weight:600;white-space:nowrap}
+td{border-top:1px solid var(--ln);padding:6px 10px;white-space:nowrap}
+td.n,th.n{text-align:right}
+tr.t td{font-weight:600;background:var(--bg)}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.mu{color:var(--mu)}
+nav{display:flex;overflow-x:auto;background:var(--sf);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tab{flex:none;border:0;background:none;padding:10px 16px;cursor:pointer;white-space:nowrap;border-top:3px solid transparent;color:var(--mu)}
+.tab.on{color:var(--hd);font-weight:600;border-top-color:var(--hd);background:var(--bg)}
+:root[data-theme="dark"] .tab.on,:root:not([data-theme="light"]) .tab.on{color:var(--tx)}
+textarea{width:100%;min-height:200px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.box{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:14px;max-width:860px}
+.box p{margin:6px 0 10px;color:var(--mu)}
+.empty{text-align:center;padding:48px 16px;color:var(--mu)}
+td input{width:110px;text-align:right}
+.miss{background:rgba(232,165,0,.2)!important;border-color:var(--ac)!important}
+input[type=date]{background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:5px 8px}
+td input[type=text]{text-align:right}
+td select{background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:5px}
+.x{border:0;background:none;color:var(--mu);cursor:pointer;font-size:16px}.x:hover{color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+<h1>Амбасадори Dnipro-M</h1>
+<div class="bar">
+<label>Період <input type="date" id="df"> – <input type="date" id="dt"></label>
+<button class="btn" id="dc">Усі дати</button>
+<label><input type="checkbox" id="hs" checked> лише з #dniprom / #дніпром</label>
+<button class="btn" id="up">Завантажити вивантаження YouScan</button>
+<input type="file" id="fi" accept=".xlsx,.xls,.csv" hidden>
+<button class="btn" id="up2">Завантажити амбасадорів і витрати</button>
+<input type="file" id="fi2" accept=".xlsx" multiple hidden>
+<button class="btn" id="backup">Завантажити резервну копію</button>
+<button class="btn" id="restore">Об’єднати з копією</button>
+<input type="file" id="backupFile" accept=".json,application/json" hidden>
+<button class="btn" id="rs" hidden></button>
+<span id="st" class="mu">Збереження в цьому браузері</span>
+</div>
+</header>
+<main id="m"></main>
+<nav id="nv" role="tablist"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+var KEY="dm_amb_v1",S={people:"",excl:"rozbyshaka_dnipro_m, rozbushaka-dnipro-m",costs:{},rows:[],tab:"sum",mo:"all",hs:true};
+var DB_NAME="dm_amb_store",dbPromise=null,ready=false;
+try{var o=JSON.parse(localStorage.getItem(KEY)||"{}");for(var k in o)S[k]=o[k]}catch(e){}
+function openDB(){if(!window.indexedDB)return Promise.reject(new Error("IndexedDB недоступний"));if(!dbPromise)dbPromise=new Promise(function(resolve,reject){var q=indexedDB.open(DB_NAME,1);q.onupgradeneeded=function(){if(!q.result.objectStoreNames.contains("state"))q.result.createObjectStore("state")};q.onsuccess=function(){resolve(q.result)};q.onerror=function(){reject(q.error||new Error("Не вдалося відкрити сховище"))};q.onblocked=function(){reject(new Error("Сховище заблоковано іншою вкладкою"))}});return dbPromise}
+function readPersistent(){var local=null;try{local=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}return openDB().then(function(db){return new Promise(function(resolve){var q;try{q=db.transaction("state","readonly").objectStore("state").get(KEY)}catch(e){resolve(local);return}q.onsuccess=function(){var remote=null;try{remote=q.result?JSON.parse(q.result):null}catch(e){}var lt=local&&(+local._savedAt||0),rt=remote&&(+remote._savedAt||0);resolve(remote&&rt>=lt?remote:local)};q.onerror=function(){resolve(local)}})}).catch(function(){return local})}
+function writePersistent(json){return openDB().then(function(db){return new Promise(function(resolve,reject){var tx=db.transaction("state","readwrite");tx.objectStore("state").put(json,KEY);tx.oncomplete=function(){resolve()};tx.onerror=function(){reject(tx.error||new Error("Не вдалося зберегти дані"))};tx.onabort=function(){reject(tx.error||new Error("Збереження перервано"))}})})}
+function save(){S._savedAt=Date.now();var json=JSON.stringify(S),localOk=false;try{localStorage.setItem(KEY,json);localOk=true}catch(e){}writePersistent(json).catch(function(){if(!localOk&&ready)st("Не вдалося зберегти дані. Завантажте резервну копію.")})}
+var NORM={lite:2,standard:6,ultra:8},SN={"tiktok.com":"TikTok","instagram.com":"Instagram","facebook.com":"Facebook","youtube.com":"YouTube","threads.com":"Threads"};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function fmt(n){return n==null||isNaN(n)?"–":Math.round(n).toLocaleString("uk-UA")}
+function iso(d){if(d instanceof Date)return d.toISOString().slice(0,10);var m=String(d||"").match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);return m?m[3]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2):String(d||"").slice(0,10)}
+function uaDate(i){var p=i.split("-");return p.length==3?p[2]+"."+p[1]+"."+p[0]:i}
+function peopleT(){return S.people.split("\n").map(function(l){return l.trim()}).filter(Boolean).map(function(l,i){var f=l.split(/\s*[|;\t]\s*/);var lv=(f[2]||"").toLowerCase();var key=lv.indexOf("ultra")>=0?"ultra":lv.indexOf("stand")>=0?"standard":lv.indexOf("lite")>=0?"lite":"";return{i:i,name:f[0],nicks:(f[1]||"").split(/[,\s]+/).map(function(x){return x.toLowerCase().replace(/^@/,"")}).filter(Boolean).concat([f[0].toLowerCase()]),lv:key,lvn:f[2]||"",niche:f[3]||""}})}
+function canonicalVideoUrl(raw){var value=String(raw||"").trim();if(!value)return"";try{if(!/^https?:\/\//i.test(value))value="https://"+value.replace(/^\/\//,"");var u=new URL(value),host=u.hostname.toLowerCase().replace(/^www\./,"").replace(/^(m|vm|vt)\./,"");var path=u.pathname.replace(/\/{2,}/g,"/").replace(/\/+$/,""),id="",m;if(/(^|\.)youtu\.be$/.test(host)){id=path.split("/")[1]||"";if(id)return"youtube:"+id.toLowerCase()}if(/(^|\.)youtube\.com$/.test(host)){id=u.searchParams.get("v")||((m=path.match(/^\/(?:shorts|embed|live)\/([^/]+)/i))&&m[1])||"";if(id)return"youtube:"+id.toLowerCase()}if(/(^|\.)instagram\.com$/.test(host)){m=path.match(/^\/(?:p|reel|reels|tv)\/([^/]+)/i);if(m)return"instagram:"+m[1].toLowerCase()}if(/(^|\.)tiktok\.com$/.test(host)){m=path.match(/^\/@[^/]+\/video\/(\d+)/i);if(m)return"tiktok:"+m[1]}if(/(^|\.)facebook\.com$/.test(host)){id=u.searchParams.get("v")||u.searchParams.get("fbid")||u.searchParams.get("story_fbid")||"";if(id)return"facebook:"+id.toLowerCase();m=path.match(/^\/(?:reel|videos?|posts)\/(?:[^/]+\/)?([^/]+)/i);if(m)return"facebook:"+m[1].toLowerCase()}if(/(^|\.)threads\.net$/.test(host)){m=path.match(/^\/@[^/]+\/post\/([^/]+)/i);if(m)return"threads:"+m[1].toLowerCase()}return host+path}catch(e){return value.replace(/[?#].*$/," ").trim().toLowerCase()}}
+function rowKeys(r){var keys=[],id=String(r.id==null?"":r.id).trim(),u=canonicalVideoUrl(r.u);if(id)keys.push("id:"+id.toLowerCase());if(u)keys.push("url:"+u);if(!keys.length)keys.push("row:"+[r.s,r.d,r.n,r.a,r.t,r.v,r.e].map(function(x){return String(x==null?"":x).trim().toLowerCase()}).join("|"));return keys}
+function appendNewRows(base,incoming,extra){var seen={},added=0,duplicates=0;function remember(r){rowKeys(r).forEach(function(k){seen[k]=true})}(base||[]).concat(extra||[]).forEach(remember);(incoming||[]).forEach(function(r){var keys=rowKeys(r),duplicate=keys.some(function(k){return seen[k]});if(duplicate){duplicates++;return}(base||[]).push(r);keys.forEach(function(k){seen[k]=true});added++});return{added:added,duplicates:duplicates}}
+function importRows(ws){var js=XLSX.utils.sheet_to_json(ws),um=urlMap(ws);return js.map(function(x){var t=String(x["Текст"]||"");return{id:x["ID згадування"],d:iso(x["Дата"]),u:um[x["ID згадування"]]||x["URL"]||"",s:SN[x["Джерело"]]||x["Джерело"]||"",v:x["Перегляди"]===""||x["Перегляди"]==null?null:+x["Перегляди"],e:+x["Залучення"]||0,n:String(x["Нікнейм"]||"").toLowerCase(),t:String(x["Теги"]||""),a:String(x["Автор"]||""),h:/#(dniprom|дніпром)/i.test(t)}})}
+function load(file){var r=new FileReader();r.onload=function(e){try{var wb=XLSX.read(e.target.result,{type:"array",cellDates:true,sheetStubs:true,cellFormula:true}),ws=wb.Sheets[wb.SheetNames[0]],incoming=importRows(ws),result=appendNewRows(S.rows,incoming,S.man||[]);S.mo="all";save();draw();st("YouScan: додано "+result.added+" нових відео, пропущено дублів "+result.duplicates+". У базі: "+S.rows.length)}catch(err){alert("Не вдалося прочитати файл. Потрібне вивантаження YouScan у форматі xlsx.")}};r.readAsArrayBuffer(file)}
+function mergeBackup(payload){var incoming=payload&&payload.state?payload.state:payload;if(!incoming||!Array.isArray(incoming.rows))throw new Error("У файлі немає резервної копії цієї аналітики.");var current=S,merged=Object.assign({},incoming,current);merged.rows=(current.rows||[]).slice();var restored=appendNewRows(merged.rows,incoming.rows,current.man||[]);merged.man=(current.man||[]).slice();var manual=appendNewRows(merged.man,incoming.man||[],[]);["costs","ed","lv","nc","al","orders","nmap"].forEach(function(k){merged[k]=Object.assign({},incoming[k]||{},current[k]||{})});if(!current.people)merged.people=incoming.people||"";if(!current.excl)merged.excl=incoming.excl||merged.excl;merged.imp=mergeImp((current.imp||[]).slice(),incoming.imp||[]);S=merged;save();draw();st("Копію об’єднано: повернуто "+restored.added+" відео та "+manual.added+" ручних рядків. Поточні значення збережені.")}
+function exportBackup(){try{var payload={app:"dm_amb_v1",createdAt:new Date().toISOString(),state:S},blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ambasadory-analityka-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);st("Резервну копію завантажено.")}catch(e){st("Не вдалося створити резервну копію.")}}
+function restoreBackupFile(file){var r=new FileReader();r.onload=function(e){try{mergeBackup(JSON.parse(e.target.result))}catch(err){alert(err.message||"Не вдалося прочитати резервну копію.")}};r.readAsText(file)}
+function requestPersistentStorage(){if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(function(ok){if(ok)st("Дані захищені від автоматичного очищення браузером.")}).catch(function(){})}
+function view(){var ex=S.excl.toLowerCase().split(/[,\s]+/).filter(Boolean).concat((S.imp||[]).filter(function(x){return x.g=="Оглядач"}).reduce(function(a,x){return a.concat(x.nicks)},[])),P=people(),map={};var m2={},m3={};P.forEach(function(p){p.nicks.forEach(function(n){map[n]=p;m2[nz(n)]=p;if(tk(n).indexOf(" ")>0)m3[tk(n)]=p});var b=p.name.replace(/\(.*$/,"");m2[nz(b)]=p;if(tk(b).indexOf(" ")>0)m3[tk(b)]=p});
+var all=S.rows.concat(S.man||[]).map(function(r){var o=(S.ed||{})[r.id];return o?Object.assign({},r,o):r});
+var rows=all.filter(function(r){return !r.x&&ex.indexOf(r.n)<0&&!(r.t&&r.t.indexOf("Оглядачі")>=0&&r.t.indexOf("Амбасадори")<0)&&(!S.from||r.d>=S.from)&&(!S.to||r.d<=S.to)&&(!S.hs||r.h||r.man)&&(S.al||{})[r.n||r.a.toLowerCase()]!="-"}).map(function(r){var p=r.pk?P.filter(function(q){return q.key==r.pk})[0]:aliasP(r,P)||map[r.n]||map[r.a.toLowerCase()]||(nz(r.n)&&m2[nz(r.n)])||(nz(r.a)&&m2[nz(r.a)])||m3[tk(r.a)];return Object.assign({p:p?p.i:-1},r)});return{P:P,rows:rows,rm:all.filter(function(r){return r.x})}}
+function agg(rs){var v=0,e=0,k={};rs.forEach(function(r){v+=r.v||0;e+=r.e;k[(r.p>=0?r.p:r.n||r.a)+"|"+r.d]=1});return{c:rs.length,u:Object.keys(k).length,v:v,e:e}}
+function table(rs,all,P){var h="<div class='wrap'><table><tr><th>Посилання</th><th>Соцмережа</th><th class='n'>Перегляди</th><th class='n'>Взаємодії</th><th>Дата публікації</th>"+(all?"<th>Автор</th><th>Амбасадор</th>":"")+"<th></th></tr>";
+rs.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0}).forEach(function(r){var k=esc(r.id),q=" data-e='"+k+"' data-f='";h+="<tr><td>"+(r.u?"<a href='"+esc(r.u)+"' target='_blank' rel='noopener' title='Відкрити відео'>↗</a> ":"")+"<span class='mu'>"+(r.u?esc(r.u.split("//").pop().slice(0,48)):"немає посилання")+"</span></td><td>"+esc(r.s)+"</td><td class='n'><input type='text' inputmode='numeric'"+q+"v' value='"+(r.v==null?"":r.v)+"'"+(r.v==null?" class='miss'":"")+"></td><td class='n'><input type='text' inputmode='numeric'"+q+"e' value='"+r.e+"'></td><td>"+uaDate(r.d)+"</td>"+(all?"<td>"+esc(r.n||r.a)+"</td><td>"+(r.p>=0?esc(P[r.p].name):"<span class='mu'>не розпізнано</span>")+"</td>":"")+"<td><button class='x' data-x='"+k+"' title='Прибрати з підрахунку' aria-label='Прибрати'>✕</button></td></tr>"});return h+"</table></div>"}
+function cards(a,cost){var cp=cost&&a.v?cost/a.v*1000:null;return"<div class='cards'><div class='card'><b>"+fmt(a.u)+"</b><span>унікальних відео</span></div><div class='card'><b>"+fmt(a.c)+"</b><span>публікацій у всіх мережах</span></div><div class='card'><b>"+fmt(a.v)+"</b><span>переглядів</span></div><div class='card'><b>"+fmt(a.e)+"</b><span>взаємодій</span></div><div class='card'><b>"+(a.v?(a.e/a.v*100).toFixed(1)+"%":"–")+"</b><span>ER</span></div>"+(cost!==undefined?"<div class='card'><b>"+(cp?cp.toFixed(1)+" грн":"–")+"</b><span>CPM (вартість / перегляди × 1000)</span></div>":"")+"</div>"}
+function draw(){var V=view(),P=V.P,rs=V.rows;
+document.getElementById("df").value=S.from||"";document.getElementById("dt").value=S.to||"";var rb=document.getElementById("rs");rb.hidden=!V.rm.length;rb.textContent="Повернути прибрані ("+V.rm.length+")";document.getElementById("hs").checked=S.hs;
+var by=P.map(function(p){return rs.filter(function(r){return r.p==p.i})}),un=rs.filter(function(r){return r.p<0});
+var tabs=[["sum","Огляд"],["all","Джерело"]];P.forEach(function(p){tabs.push(["p"+p.i,p.name])});tabs.push(["un","Не розпізнані"+(un.length?" ("+un.length+")":"")]);
+document.getElementById("nv").innerHTML=tabs.map(function(t){return"<button class='tab"+(t[0]==S.tab?" on":"")+"' role='tab' data-t='"+t[0]+"'>"+esc(t[1])+"</button>"}).join("");
+var h="";
+if(!S.rows.length){h="<div class='empty'><p><b>Даних ще немає.</b></p><p>Натисніть «Завантажити вивантаження YouScan» і виберіть файл xlsx. Потім завантажте файли амбасадорів кнопкою «Завантажити амбасадорів і витрати».</p></div>"}
+else if(S.tab=="sum"){var A=agg(rs),tc=0;P.forEach(function(p){tc+=cost(p)});h=cards(A,tc||undefined)+"<div class='wrap'><table><tr><th>Амбасадор</th><th>Рівень</th><th>Ніша</th><th class='n'>Унік. відео</th><th class='n'>Публікацій</th><th class='n'>Перегляди</th><th class='n'>Взаємодії</th><th class='n'>Вартість замовлень, грн</th><th class='n'>CPM, грн</th></tr>";
+P.map(function(p){return{p:p,a:agg(by[p.i])}}).sort(function(x,y){return y.a.v-x.a.v}).forEach(function(o){var p=o.p,a=o.a,c=cost(p);h+="<tr><td><a href='#' data-t='p"+p.i+"'>"+esc(p.name)+"</a></td><td><select data-lv='"+esc(p.key)+"'><option value=''>—</option>"+["Lite","Standard","Ultra"].map(function(x){return"<option"+(x==p.lvn?" selected":"")+">"+x+"</option>"}).join("")+"</select></td><td><input type='text' data-nc='"+esc(p.key)+"' value='"+esc(p.niche)+"' placeholder='ніша' style='width:260px;text-align:left'></td><td class='n'>"+a.u+"</td><td class='n'>"+a.c+"</td><td class='n'>"+fmt(a.v)+"</td><td class='n'>"+fmt(a.e)+"</td><td class='n'><input type='number' min='0' data-c='"+p.i+"' value='"+(c||"")+"'></td><td class='n'>"+(c&&a.v?(c/a.v*1000).toFixed(1):"–")+"</td></tr>"});
+h+="<tr class='t'><td>Разом</td><td></td><td></td><td class='n'>"+A.u+"</td><td class='n'>"+A.c+"</td><td class='n'>"+fmt(A.v)+"</td><td class='n'>"+fmt(A.e)+"</td><td class='n'>"+fmt(tc)+"</td><td class='n'>"+(tc&&A.v?(tc/A.v*1000).toFixed(1):"–")+"</td></tr></table></div>";if(!P.length)h+="<p class='mu'>Завантажте файли амбасадорів кнопкою «Завантажити амбасадорів і витрати», і тут з’являться рівні, норми та CPM.</p>"}
+else if(S.tab=="all"){h=cards(agg(rs))+table(rs.slice(),true,P)}
+else if(S.tab=="un"){var ua={};un.forEach(function(r){var k=r.n||r.a.toLowerCase();if(!ua[k])ua[k]={k:k,n:0,a:r.a,nk:r.n,v:0,l:[]};ua[k].n++;ua[k].v+=r.v||0;if(r.u)ua[k].l.push([r.u,r.s]);});var ul=Object.keys(ua).map(function(k){return ua[k]}).sort(function(x,y){return y.n-x.n}),po=P.map(function(p){return"<option value='"+esc(p.key)+"'>"+esc(p.name)+"</option>"}).join("");h="<p class='mu'>Автори з хештегом, яких не вдалося зіставити зі списком (на Facebook немає нікнейму, лише ім’я, або нік записаний інакше). Оберіть амбасадора, і всі їхні відео перейдуть на його аркуш. «Не амбасадор» прибирає автора з підрахунку.</p>"+(ul.length?"<div class='wrap'><table><tr><th>Автор</th><th>Нікнейм</th><th class='n'>Публікацій</th><th class='n'>Перегляди</th><th>Відео</th><th>Чий це акаунт</th></tr>"+ul.map(function(u){return"<tr><td>"+esc(u.a)+"</td><td>"+esc(u.nk)+"</td><td class='n'>"+u.n+"</td><td class='n'>"+fmt(u.v)+"</td><td style='white-space:normal;min-width:220px;max-width:460px'>"+(u.l.length?u.l.map(function(x,i){return"<a href='"+esc(x[0])+"' target='_blank' rel='noopener'>"+esc(x[1]||"відео")+" "+(i+1)+" ↗</a>"}).join(", "):"<span class='mu'>немає посилань</span>")+"</td><td><select data-al='"+esc(u.k)+"'><option value=''>— обрати —</option><option value='-'>Не амбасадор</option>"+po+"</select></td></tr>"}).join("")+"</table></div>":"<p>Усі автори розпізнані.</p>");var al=Object.keys(S.al||{});if(al.length)h+="<p class='mu'>Призначено вручну (змінити або скасувати):</p><div class='wrap'><table>"+al.map(function(k){return"<tr><td>"+esc(k)+"</td><td><select data-al='"+esc(k)+"'><option value=''>— скасувати —</option><option value='-'"+(S.al[k]=="-"?" selected":"")+">Не амбасадор</option>"+P.map(function(p){return"<option value='"+esc(p.key)+"'"+(S.al[k]==p.key?" selected":"")+">"+esc(p.name)+"</option>"}).join("")+"</select></td></tr>"}).join("")+"</table></div>"}
+else{var p=P[+S.tab.slice(1)];if(p){var a=agg(by[p.i]);h=cards(a,cost(p))+"<p class='mu'>Перегляди й взаємодії можна виправити: усі показники зверху перераховуються одразу. Підсвічено клітинки без даних. ✕ прибирає відео з підрахунку.</p>"+table(by[p.i].slice(),false,P)}}
+document.getElementById("m").innerHTML=h}
+document.getElementById("up").onclick=function(){document.getElementById("fi").click()};
+document.getElementById("fi").onchange=function(e){if(e.target.files[0])load(e.target.files[0]);e.target.value=""};
+document.getElementById("df").onchange=function(e){S.from=e.target.value;save();draw()};document.getElementById("dt").onchange=function(e){S.to=e.target.value;save();draw()};document.getElementById("dc").onclick=function(){S.from=S.to="";save();draw()};
+document.getElementById("hs").onchange=function(e){S.hs=e.target.checked;save();draw()};
+document.addEventListener("click",function(e){var t=e.target.closest("[data-t]");if(t){e.preventDefault();S.tab=t.getAttribute("data-t");save();draw()}if(e.target.id=="sp"){S.people=document.getElementById("pt").value;S.excl=document.getElementById("ex").value;save();S.tab="sum";draw()}});
+document.addEventListener("change",function(e){var c=e.target.getAttribute&&e.target.getAttribute("data-c");if(c!==null&&c!==undefined){S.costs[people()[+c].key]=+e.target.value||0;save();draw()}});
+var OR=/D[MC]EU-\d+/g;
+function urlMap(ws){var m={},rg=XLSX.utils.decode_range(ws["!ref"]),ic=-1,uc=-1;for(var c=rg.s.c;c<=rg.e.c;c++){var h=ws[XLSX.utils.encode_cell({r:rg.s.r,c:c})];if(h&&h.v=="ID згадування")ic=c;if(h&&h.v=="URL")uc=c}if(ic<0||uc<0)return m;for(var r=rg.s.r+1;r<=rg.e.r;r++){var i=ws[XLSX.utils.encode_cell({r:r,c:ic})],u=ws[XLSX.utils.encode_cell({r:r,c:uc})];if(!i||!u)continue;var f=u.f?(u.f.match(/HYPERLINK\("([^"]+)"/)||[])[1]:u.v;if(f)m[i.v]=f}return m}
+function people(){var T=peopleT(),I=(S.imp||[]).filter(function(x){return x.g!="Оглядач"}).map(function(x){return{name:RN[x.name]||x.name.replace(/\s*\(\s*\)\s*$/,""),key:x.name,nicks:x.nicks,lv:"",lvn:x.g,niche:x.niche||"",orders:x.orders}});var A=I.concat(T.map(function(p){p.orders=[];return p}));A.forEach(function(p,i){p.i=i;p.key=p.key||p.name;var L=(S.lv||{})[p.key];p.lv=L?L.toLowerCase():"";p.lvn=L||"";p.niche=S.nc&&S.nc[p.key]!=null?S.nc[p.key]:p.niche;if(!p.niche&&!(S.nc&&S.nc[p.key]!=null)&&S.nmap){var ks=p.nicks.concat([nm(p.name)]);for(var q=0;q<ks.length;q++)if(nk(ks[q])&&S.nmap[ks[q]]){p.niche=S.nmap[ks[q]];break}}p.auto=p.orders.reduce(function(s,o){return s+((S.orders||{})[o]||0)},0)});return A}
+function cost(p){return +S.costs[p.key]||p.auto||0}
+function loadRef(f){var r=new FileReader();r.onload=function(ev){try{var wb=XLSX.read(ev.target.result,{type:"array"});
+if(wb.SheetNames.indexOf("Загальний реєстр")>=0){var m={};wb.SheetNames.forEach(function(sn){if(sn=="Загальний реєстр")return;XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1}).forEach(function(row){for(var j=0;j<row.length-1;j++){var f2=String(row[j]||"").match(OR),v=row[j+1];if(f2&&typeof v=="number")m[f2[0]]=(m[f2[0]]||0)+v}})});S.orders=m;st("Витрати: замовлень "+Object.keys(m).length)}
+else{var imp=[];wb.SheetNames.forEach(function(sn){if(sn=="Оглядачі")return;var a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1}),h=(a[0]||[]).map(function(x){return String(x||"").toLowerCase()}),nc=h.findIndex(function(x){return x.indexOf("нікнейм")>=0}),lc=h.findIndex(function(x){return x.indexOf("посилання на")>=0}),sc=h.findIndex(function(x){return x.indexOf("сфера")>=0});if(nc<0)return;a.slice(1).forEach(function(row){var c=String(row[nc]||"").trim();if(!c)return;var parts=c.split(/\n+/).map(function(x){return x.trim()}).filter(Boolean),nicks=[],orders=[];(String(row[lc]||"").match(/(?:tiktok\.com\/@|youtube\.com\/@|instagram\.com\/|facebook\.com\/)[\w.\-]+/g)||[]).forEach(function(u){nicks.push(u.split(/[\/@]/).pop().toLowerCase())});parts.slice(1).forEach(function(x){nicks.push(x.toLowerCase())});row.forEach(function(cell,k){if(h[k]&&h[k].indexOf("відправка")>=0&&h[k].indexOf("контент")<0){(String(cell||"").match(OR)||[]).forEach(function(o){orders.push(o)})}});imp.push({name:parts[1]?parts[0]+" ("+parts[1]+")":parts[0],g:sn=="Оглядачі"?"Оглядач":"Амбасадор",nicks:nicks.filter(function(x){return x!=="profile.php"}),orders:orders,niche:sc>=0?String(row[sc]||"").trim():""})})});S.imp=mergeImp(S.imp||[],imp);rememberNiche(imp);st("Файл амбасадорів: людей "+imp.length+", ніш знайдено "+imp.filter(function(x){return x.niche}).length)}
+save();draw()}catch(err){alert("Не вдалося прочитати файл.")}};r.readAsArrayBuffer(f)}
+document.getElementById("up2").onclick=function(){document.getElementById("fi2").click()};
+document.getElementById("fi2").onchange=function(e){Array.prototype.forEach.call(e.target.files,function(f){loadRef(f)});e.target.value=""};
+document.addEventListener("input",function(e){var t=e.target,id=t.getAttribute&&t.getAttribute("data-e");if(id===null||id===undefined)return;var f=t.getAttribute("data-f"),s=t.value.replace(/\D/g,""),v=s===""?(f=="v"?null:0):+s,ed=S.ed=S.ed||{},o={};o[f]=v;ed[id]=Object.assign(ed[id]||{},o);save();var m=document.getElementById("m"),st=m.scrollTop;draw();m.scrollTop=st;var n=document.querySelector("[data-e='"+id+"'][data-f='"+f+"']");if(n){n.focus();var l=n.value.length;n.setSelectionRange(l,l)}});
+document.addEventListener("click",function(e){var t=e.target,x=t.closest&&t.closest("[data-x]"),a=t.closest&&t.closest("[data-add]");if(x){var id=x.getAttribute("data-x"),ed=S.ed=S.ed||{};ed[id]=Object.assign(ed[id]||{},{x:true});save();draw()}if(a){var p=people()[+a.getAttribute("data-add")];S.man=(S.man||[]).concat([{id:"m"+Date.now(),d:S.to||new Date().toISOString().slice(0,10),u:"",s:"",v:null,e:0,n:"",a:"",h:true,man:1,pk:p.key}]);save();draw()}});
+document.getElementById("rs").onclick=function(){for(var k in S.ed)delete S.ed[k].x;save();draw()};
+function nz(s){return String(s||"").toLowerCase().replace(/[^a-z0-9а-яіїєґ]/g,"")}
+function tk(s){return String(s||"").toLowerCase().replace(/\(.*$/,"").split(/[^a-z0-9а-яіїєґ]+/).filter(Boolean).sort().join(" ")}
+var RN={"Людмила":"Людмила (selo_i_lyuda)"};
+var SEED={"home_master_ok":"Андрій (master.ok58)","serhii polishchuk":"Сергій Поліщук","руслан глебко":"Руслан Глєбко","олександер шевчук":"Олександр (alexandershevchuk46)","криничнии":"Дмитро (krynychniyofficial)","вікторія колесник-зленко":"Вікторія (zlenko.family9ditey)","стас вовнянченко":"Станіслав (darkridersnets)","олег добровольский":"Олег (montage_to_freid)","та сама жанна":"Людмила","misha shykula":"Шикула Михайло","автосервіс porsсhe puhtia 911":"Костянтин (puhtia911)","файно service":"Олег (fayno_service.group)","frytz_wood":"Дмитро (dmitr_uzik)","плиточник":"Іван Вуїв","вова капустинський":"-","torvik_edc":"-","torvik edc":"-"};
+function initialize(){ready=true;if(!S.seed3){S.al=Object.assign({},SEED,S.al||{});S.seed3=1}if(S.tab=="ppl")S.tab="sum";S.imp=mergeImp([],S.imp||[]);save();draw();requestPersistentStorage()}
+document.getElementById("backup").onclick=exportBackup;document.getElementById("restore").onclick=function(){document.getElementById("backupFile").click()};document.getElementById("backupFile").onchange=function(e){if(e.target.files[0])restoreBackupFile(e.target.files[0]);e.target.value=""};
+document.body.style.visibility="hidden";readPersistent().then(function(saved){if(saved)S=saved;initialize();document.body.style.visibility=""}).catch(function(){initialize();document.body.style.visibility=""});
+</script>
+</body>
+</html>
