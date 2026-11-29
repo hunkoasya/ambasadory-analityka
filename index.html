@@ -132,9 +132,18 @@ function nz(s){return String(s||"").toLowerCase().replace(/[^a-z0-9а-яіїєґ
 function tk(s){return String(s||"").toLowerCase().replace(/\(.*$/,"").split(/[^a-z0-9а-яіїєґ]+/).filter(Boolean).sort().join(" ")}
 var RN={"Людмила":"Людмила (selo_i_lyuda)"};
 var SEED={"home_master_ok":"Андрій (master.ok58)","serhii polishchuk":"Сергій Поліщук","руслан глебко":"Руслан Глєбко","олександер шевчук":"Олександр (alexandershevchuk46)","криничнии":"Дмитро (krynychniyofficial)","вікторія колесник-зленко":"Вікторія (zlenko.family9ditey)","стас вовнянченко":"Станіслав (darkridersnets)","олег добровольский":"Олег (montage_to_freid)","та сама жанна":"Людмила","misha shykula":"Шикула Михайло","автосервіс porsсhe puhtia 911":"Костянтин (puhtia911)","файно service":"Олег (fayno_service.group)","frytz_wood":"Дмитро (dmitr_uzik)","плиточник":"Іван Вуїв","вова капустинський":"-","torvik_edc":"-","torvik edc":"-"};
+function nk(n){return n&&n.length>3&&["share","profile.php","people","groups","pages","reel","reels","watch"].indexOf(n)<0}
+function st(t){document.getElementById("st").textContent=t}
+function rememberNiche(imp){S.nmap=S.nmap||{};imp.forEach(function(x){if(x.niche)x.nicks.concat([nm(x.name)]).forEach(function(k){if(nk(k))S.nmap[k]=x.niche})})}
+function nm(s){return String(s||"").replace(/\s*\(\s*\)\s*$/," ").trim().toLowerCase()}
+function mergeImp(a,b){var m={};a.forEach(function(x){m[nm(x.name)]=x});b.forEach(function(x){var o=m[nm(x.name)]||a.filter(function(y){return x.nicks.some(function(n){return nk(n)&&y.nicks.indexOf(n)>=0})})[0];if(o){o.orders=o.orders.concat(x.orders.filter(function(q){return o.orders.indexOf(q)<0}));o.nicks=o.nicks.concat(x.nicks.filter(function(q){return o.nicks.indexOf(q)<0}));if(x.niche)o.niche=x.niche}else{m[nm(x.name)]=x;a.push(x)}});return a}
+document.addEventListener("input",function(e){var k=e.target.getAttribute&&e.target.getAttribute("data-nc");if(k===null||k===undefined)return;S.nc=S.nc||{};S.nc[k]=e.target.value;save()});
+document.addEventListener("change",function(e){var k=e.target.getAttribute&&e.target.getAttribute("data-lv");if(k===null||k===undefined)return;S.lv=S.lv||{};if(e.target.value)S.lv[k]=e.target.value;else delete S.lv[k];save();draw()});
+function aliasP(r,P){var k=(S.al||{})[r.n||r.a.toLowerCase()];return k&&k!="-"?P.filter(function(q){return q.key==k})[0]:null}
+document.addEventListener("change",function(e){var k=e.target.getAttribute&&e.target.getAttribute("data-al");if(k===null||k===undefined)return;S.al=S.al||{};if(e.target.value)S.al[k]=e.target.value;else delete S.al[k];save();draw()});
 function initialize(){ready=true;if(!S.seed3){S.al=Object.assign({},SEED,S.al||{});S.seed3=1}if(S.tab=="ppl")S.tab="sum";S.imp=mergeImp([],S.imp||[]);save();draw();requestPersistentStorage()}
 document.getElementById("backup").onclick=exportBackup;document.getElementById("restore").onclick=function(){document.getElementById("backupFile").click()};document.getElementById("backupFile").onchange=function(e){if(e.target.files[0])restoreBackupFile(e.target.files[0]);e.target.value=""};
-document.body.style.visibility="hidden";readPersistent().then(function(saved){if(saved)S=saved;initialize();document.body.style.visibility=""}).catch(function(){initialize();document.body.style.visibility=""});
+document.body.style.visibility="hidden";function startApp(saved){if(saved)S=saved;try{initialize()}catch(err){console.error(err);st("Не вдалося відкрити аналітику. Завантажте резервну копію.")}document.body.style.visibility=""}readPersistent().then(startApp,function(){startApp(null)});
 </script>
 </body>
 </html>
